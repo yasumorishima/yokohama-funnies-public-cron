@@ -281,4 +281,6 @@ jobs:
           GAS_WEBHOOK_URL: ${{ secrets.FUNNIES_GAS_WEBHOOK_URL }}
           GAS_WEBHOOK_SECRET: ${{ secrets.FUNNIES_GAS_WEBHOOK_SECRET }}
           HEALTHCHECK_FORCE_TEST: ${{ github.event.inputs.force_test_alert }}
+          # ファニーズには日次メッセージが無いので、南高と同じスクリプトの日次メッセージ検査を切る (2026-12-05)
+          DAILY_MESSAGE_CHECK: "0"
         run: python3 scripts/check-pipeline-health.py
