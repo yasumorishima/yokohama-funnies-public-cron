@@ -185,11 +185,20 @@ jobs:
           # sync-roles と同じく、個別ファイルがあればその役割を優先する。
           # 見ないと、個別ファイルの editor / admin が「新規の会員」になり、マージで権限が下がる
           _member_file = f"config/members/{uid}.yml"
+          _jersey_changed = False
           if os.path.exists(_member_file):
-              with open(_member_file) as _f:
-                  _file_role = str((yaml.safe_load(_f) or {}).get("role") or "member").strip()
+              try:
+                  with open(_member_file) as _f:
+                      _file = yaml.safe_load(_f) or {}
+                  _file_role = str(_file.get("role") or "member").strip()
+              except Exception:
+                  # 例外の文にはファイル名（uid の全桁）が入るので出さない
+                  print(f"::error::{uid[:8]} の個別ファイルを読めません。直してから申請し直してください")
+                  sys.exit(1)
               if _file_role in ("admin", "editor", "member"):
                   current_role = _file_role
+                  # 背番号の追加・訂正は、同じ役割でも PR にする（名簿との紐付けに使う）
+                  _jersey_changed = bool(jersey) and str(_file.get("jersey") or "").strip() != jersey
               elif _file_role == "viewer":
                   current_role = None
 
@@ -197,11 +206,11 @@ jobs:
               print("::warning::admin権限はワークフローから変更できません")
               sys.exit(0)
 
-          if current_role == requested_role:
+          if current_role == requested_role and not _jersey_changed:
               print(f"::warning::{uid[:8]} は既に {requested_role} として登録済みです")
               sys.exit(0)
 
-          is_role_change = current_role is not None
+          is_role_change = current_role not in (None, requested_role)
 
           REST_HEADERS = {
               "apikey": KEY,
