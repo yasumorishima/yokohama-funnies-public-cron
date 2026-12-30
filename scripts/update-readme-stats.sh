@@ -38,6 +38,18 @@ echo "pages=$PAGES apis=$APIS components=$COMPONENTS migrations=$MIGRATIONS"
 echo "workflows=$WORKFLOWS ts_files=$TS_FILES loc=~$LOC_APPROX"
 echo "tables_main=$TABLES_MAIN tables_history=$TABLES_HISTORY"
 
+# 実際に入っている版（package-lock.json）。数字と点だけを通し、読めなければ前の値を残す
+locked_version() {
+  local v
+  v=$(jq -r --arg p "node_modules/$1" '.packages[$p].version // ""' package-lock.json 2>/dev/null | cut -d. -f"$2" || true)
+  [[ "$v" =~ ^[0-9]+(\.[0-9]+)?$ ]] && echo "$v" || echo KEEP
+}
+NEXT_V=$(locked_version next 1)
+REACT_V=$(locked_version react 1)
+TYPESCRIPT_V=$(locked_version typescript 1,2)
+TAILWIND_V=$(locked_version tailwindcss 1)
+echo "next=$NEXT_V react=$REACT_V typescript=$TYPESCRIPT_V tailwind=$TAILWIND_V"
+
 # --- 置換関数 ---
 replace_stat() {
   local key="$1" value="$2" file="$3"
@@ -66,5 +78,9 @@ for readme in README.md; do
   replace_stat tables_main "$TABLES_MAIN"       "$readme"
   replace_stat tables_hist "$TABLES_HISTORY"    "$readme"
   replace_stat tables_all  "$((TABLES_MAIN + TABLES_HISTORY))" "$readme"
+  replace_stat next        "$NEXT_V"            "$readme"
+  replace_stat react       "$REACT_V"           "$readme"
+  replace_stat typescript  "$TYPESCRIPT_V"      "$readme"
+  replace_stat tailwind    "$TAILWIND_V"        "$readme"
   echo "Updated $readme"
 done
