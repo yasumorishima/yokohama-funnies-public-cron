@@ -42,7 +42,7 @@ echo "tables_main=$TABLES_MAIN tables_history=$TABLES_HISTORY"
 locked_version() {
   local v
   v=$(jq -r --arg p "node_modules/$1" '.packages[$p].version // ""' package-lock.json 2>/dev/null | cut -d. -f"$2" || true)
-  [[ "$v" =~ ^[0-9]+(\.[0-9]+)?$ ]] && echo "$v" || echo KEEP
+  [[ "$v" =~ ^[0-9]{1,4}(\.[0-9]{1,4})?$ ]] && echo "$v" || echo KEEP
 }
 NEXT_V=$(locked_version next 1)
 REACT_V=$(locked_version react 1)
